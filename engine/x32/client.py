@@ -34,8 +34,17 @@ class X32OSCClient:
         if self._running:
             return
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        sock.bind(("0.0.0.0", 0))
-        sock.settimeout(0.25)
+        try:
+            sock.settimeout(0.25)
+            sock.bind(("0.0.0.0", 0))
+            # Establish the UDP peer before Python polls for send readiness.
+            # On macOS this also triggers local-network access evaluation
+            # before any timed send, rather than relying on sendto to do so.
+            # Replies still arrive on this same ephemeral source port.
+            sock.connect((self.host, self.port))
+        except OSError:
+            sock.close()
+            raise
         self._socket = sock
         self._running = True
         self._thread = threading.Thread(target=self._receive_loop, daemon=True, name="x32-osc")
@@ -56,7 +65,7 @@ class X32OSCClient:
         builder = OscMessageBuilder(address=address)
         for arg in args:
             builder.add_arg(arg)
-        self._socket.sendto(builder.build().dgram, (self.host, self.port))
+        self._socket.send(builder.build().dgram)
 
     def query(self, address: str, timeout: float = 0.8) -> Any | None:
         queue: Queue = Queue(maxsize=1)
@@ -117,6 +126,10 @@ class X32OSCClient:
             try:
                 data, _ = self._socket.recvfrom(65535)
             except socket.timeout:
+                continue
+            except ConnectionRefusedError:
+                # A connected UDP socket can receive an ICMP rejection while
+                # the console is offline. Keep listening for its recovery.
                 continue
             except OSError:
                 break

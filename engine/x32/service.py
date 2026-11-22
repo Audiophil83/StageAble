@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import struct
+import sys
 import threading
 import time
 from typing import Any
@@ -162,14 +163,41 @@ class X32Service:
     def test_connection(self) -> dict[str, Any]:
         self._require_enabled()
         client = self._require_client()
-        reply = client.query("/info", timeout=1.5)
-        if not isinstance(reply, list) or len(reply) < 4:
-            raise X32Error("No valid /info response from the X32")
+        last_error = None
+        # Identity queries are safe to repeat: UDP can lose a packet, and the
+        # first send can fail while the OS resolves the peer or requests access.
+        for attempt in range(3):
+            try:
+                reply = client.query("/info", timeout=1.5)
+            except OSError as exc:
+                last_error = exc
+                logger.warning("X32 identity request to %s failed: %s", self._host, exc)
+            else:
+                if isinstance(reply, list) and len(reply) >= 4:
+                    with self._lock:
+                        self._online = True
+                        self._model = str(reply[2])
+                        self._firmware = str(reply[3])
+                    return self.status()
+            if attempt < 2:
+                time.sleep(0.2)
         with self._lock:
-            self._online = True
-            self._model = str(reply[2])
-            self._firmware = str(reply[3])
-        return self.status()
+            self._online = False
+            self._xlive = {}
+        message = (
+            f"Cannot reach X32 at {self._host}:{client.port} over UDP. "
+            "Check the console IP address and Ethernet connection. "
+        )
+        if sys.platform == "darwin":
+            message += (
+                "Allow StageAble in macOS System Settings > Privacy & Security > "
+                "Local Network, then retry. "
+            )
+        message += (
+            f"Network error: {last_error}." if last_error
+            else "No valid /info response after 3 attempts."
+        )
+        raise X32Error(message) from last_error
 
     def capture_all(self) -> dict[str, int | float | str]:
         self._require_online()

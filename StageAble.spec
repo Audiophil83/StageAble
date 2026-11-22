@@ -173,6 +173,7 @@ app = BUNDLE(
         "LSUIElement": True,
         "CFBundleShortVersionString": app_version,
         "CFBundleVersion": app_version,
+        "NSLocalNetworkUsageDescription": "StageAble connects to your X32 mixer and Ableton Live on the local network for show control.",
         "NSBluetoothAlwaysUsageDescription": "StageAble uses Bluetooth to configure show-control remotes.",
     },
 )

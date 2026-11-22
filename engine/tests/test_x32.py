@@ -1,12 +1,84 @@
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 from engine.models import ProjectCache, X32CaptureState, X32Operation, X32Snapshot
 from engine.project_cache import timeline_from_data, timeline_to_data
 from engine.timeline import ArrangementClip, Timeline
 from engine.x32.parameters import BY_KEY, PARAMETERS, db_to_fader, fader_to_db
 from engine.x32.service import X32Error, X32Service
+from engine.x32.client import X32OSCClient
+
+
+@patch('engine.x32.service.time.sleep')
+class X32ConnectionTests(SimpleTestCase):
+    def setUp(self):
+        self.service = X32Service()
+        self.service._enabled = True
+        self.service._host = '192.168.8.117'
+        self.client = Mock(spec=X32OSCClient)
+        self.client.port = 10023
+        self.service._client = self.client
+
+    def test_retries_send_timeout_and_lost_reply(self, _sleep):
+        self.client.query.side_effect = [
+            TimeoutError('timed out'), None,
+            ['V2.07', 'osc-server', 'X32RACK', '4.13'],
+        ]
+        status = self.service.test_connection()
+        self.assertTrue(status['online'])
+        self.assertEqual(status['model'], 'X32RACK')
+        self.assertEqual(status['firmware'], '4.13')
+        self.assertEqual(self.client.query.call_count, 3)
+
+    @patch('engine.x32.service.sys.platform', 'darwin')
+    def test_send_failure_explains_network_access_and_marks_offline(self, _sleep):
+        self.client.query.side_effect = TimeoutError('timed out')
+        self.service._online = True
+        self.service._xlive = {'/-stat/urec/state': 3}
+        with self.assertRaisesRegex(X32Error, '192.168.8.117:10023.*Local Network.*timed out'):
+            self.service.test_connection()
+        self.assertFalse(self.service.status()['online'])
+        self.assertEqual(self.service._xlive, {})
+
+    def test_missing_or_malformed_identity_is_not_a_connection(self, _sleep):
+        self.client.query.side_effect = [None, 'X32', ['X32']]
+        with self.assertRaisesRegex(X32Error, 'No valid /info response after 3 attempts'):
+            self.service.test_connection()
+        self.assertFalse(self.service.status()['online'])
+
+    def test_success_needs_no_retry(self, _sleep):
+        self.client.query.return_value = ['V2.07', 'osc-server', 'X32RACK', '4.13']
+        self.assertTrue(self.service.test_connection()['online'])
+        self.client.query.assert_called_once_with('/info', timeout=1.5)
+        _sleep.assert_not_called()
+
+
+class X32SocketTests(SimpleTestCase):
+    @patch('engine.x32.client.threading.Thread')
+    @patch('engine.x32.client.socket.socket')
+    def test_connects_peer_before_sending_on_same_socket(self, socket_factory, _thread):
+        client = X32OSCClient('192.168.8.117')
+        sock = socket_factory.return_value
+        try:
+            client.start()
+            client.send('/info')
+            sock.bind.assert_called_once_with(('0.0.0.0', 0))
+            sock.connect.assert_called_once_with(('192.168.8.117', 10023))
+            sock.send.assert_called_once()
+            sock.sendto.assert_not_called()
+        finally:
+            client.stop()
+
+    @patch('engine.x32.client.socket.socket')
+    def test_failed_connect_closes_socket(self, socket_factory):
+        client = X32OSCClient('192.168.8.117')
+        socket_factory.return_value.connect.side_effect = PermissionError('denied')
+        with self.assertRaises(PermissionError):
+            client.start()
+        socket_factory.return_value.close.assert_called_once()
+        self.assertIsNone(client._socket)
+        self.assertFalse(client._running)
 
 
 class FakeX32Client:

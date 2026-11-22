@@ -25,6 +25,14 @@ Wi-Fi works when the computer and X32 are on the same reachable network. The con
 
 The client uses one UDP socket for sends and replies because the X32 replies to the source port. It sends `/xremote` regularly for change feedback, `/meters` for channel meters, and `/info` for model, firmware, and connection health.
 
+The socket connects to the configured UDP peer before sending. This preserves
+the source port and lets macOS evaluate local-network access before timed sends.
+The macOS bundle includes a local-network usage description. If connection tests
+fail, check StageAble under **System Settings → Privacy & Security → Local
+Network**, even when other applications can reach the console. Connection tests
+retry read-only identity requests three times and report the target address and
+network error. Control writes are not retried automatically.
+
 ## X32 tab
 
 ### Mixer
