@@ -58,7 +58,7 @@
 - **Restart Ableton Live** — this step is required.
 - Go to **Preferences → Link / Tempo / MIDI → Control Surface** and select **StageAble**.
 
-**Key point:** This is OSC over UDP (ports 11000/11001), not a MIDI port setup. Viewers should not look for MIDI I/O settings.
+**Key point:** This is OSC over UDP (ports 11010/11011), not a MIDI port setup. Viewers should not look for MIDI I/O settings.
 
 ---
 

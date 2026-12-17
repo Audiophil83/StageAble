@@ -8,8 +8,9 @@ AbletonOSC, this bundles its own copy of `pythonosc`, so there is **no separate
 AbletonOSC install and no patch step** — StageAble installs this whole folder
 into Live's Remote Scripts directory.
 
-It listens on UDP **11000** and replies on **11001**, exactly like AbletonOSC,
-so it is wire-compatible with `engine/osc_client.py`.
+It speaks the AbletonOSC protocol, but listens on UDP **11010** and replies on
+**11011** (AbletonOSC's ports plus 10), so it can run in Live next to a stock
+AbletonOSC (11000/11001) used by other apps.
 
 ## What it exposes
 

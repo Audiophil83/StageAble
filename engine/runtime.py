@@ -43,9 +43,10 @@ logger = logging.getLogger(__name__)
 
 WS_GROUP = "engine"
 AUTO_CUE_MIN_PLAY_DELAY = 0.05  # seconds between cue jump and play
-# AbletonOSC uses fixed ports: 11000 (send) and 11001 (recv).
-ABLETON_OSC_SEND_PORT = 11000
-ABLETON_OSC_RECV_PORT = 11001
+# The StageAble Bridge uses fixed ports: 11010 (send) and 11011 (recv).
+# AbletonOSC's own 11000/11001 stay free for other apps.
+ABLETON_OSC_SEND_PORT = 11010
+ABLETON_OSC_RECV_PORT = 11011
 ENGINE_POLL_HZ = 20
 # Max beats advanced in one poll tick while playing (~4 beats at 20 Hz / 300 BPM).
 MAX_PLAY_STEP_BEATS = 4.0

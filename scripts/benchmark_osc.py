@@ -65,7 +65,7 @@ def main() -> int:
     osc.start()
     try:
         if not osc.is_connected():
-            print("Bridge not reachable on 11000/11001", file=sys.stderr)
+            print(f"Bridge not reachable on {osc.send_port}/{osc.recv_port}", file=sys.stderr)
             return 1
 
         # Transport first — get_transport() caches unsupported after one probe.

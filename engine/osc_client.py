@@ -2,8 +2,8 @@
 OSC client — thin wrapper around python-osc for communicating with Ableton
 Live via the StageAble Bridge remote script (a trimmed fork of AbletonOSC).
 
-The bridge listens on UDP port 11000 and replies on port 11001. This client is
-wire-compatible with stock AbletonOSC as well.
+The bridge listens on UDP port 11010 and replies on port 11011. The protocol is
+AbletonOSC's; to use a stock AbletonOSC instead, pass send_port=11000, recv_port=11001.
 """
 
 from __future__ import annotations
@@ -59,13 +59,13 @@ def _string_args_utf8_bytes(args: list[Any]) -> int:
 class AbletonOSCClient:
     """Bidirectional OSC client for AbletonOSC.
 
-    Sends commands on ``send_port`` (default 11000) and listens for replies
-    on ``recv_port`` (default 11001).
+    Sends commands on ``send_port`` (default 11010) and listens for replies
+    on ``recv_port`` (default 11011).
     """
 
     host: str = "127.0.0.1"
-    send_port: int = 11000
-    recv_port: int = 11001
+    send_port: int = 11010
+    recv_port: int = 11011
 
     # ── internal ──────────────────────────────────────────────────────
     _client: SimpleUDPClient | None = field(default=None, init=False, repr=False)

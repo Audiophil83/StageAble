@@ -2,8 +2,9 @@
 
 This is a trimmed, rebranded fork of AbletonOSC (https://github.com/ideoforms/AbletonOSC,
 MIT licensed — see LICENSE). It exposes the subset of the OSC API that StageAble
-needs, plus StageAble's own batched endpoints, over the same UDP ports (11000/11001)
-so the desktop app can drive Live directly with no separate AbletonOSC install.
+needs, plus StageAble's own batched endpoints, on UDP ports 11010/11011 (AbletonOSC's
+plus 10, so both can run in Live at once). The desktop app drives Live directly with
+no separate AbletonOSC install.
 
 Live loads this package as a Remote Script and calls ``create_instance``.
 """

@@ -130,9 +130,10 @@ testing on a physical console.
 | **Ableton Live** | With Arrangement View content |
 | **StageAble Bridge** | Ableton Live control surface bundled with this repo (a trimmed, self-contained fork of AbletonOSC — no separate AbletonOSC install needed). Install from the menu bar app (**Install Ableton Bridge…**) or with `python scripts/install_bridge.py`, then enable **StageAble** under *Preferences > Link / Tempo / MIDI > Control Surface*. |
 
-The bridge listens on UDP port **11000** and replies on port **11001** by
-default. StageAble uses the same defaults, and remains compatible with a stock
-AbletonOSC install if you prefer to use that instead.
+The bridge listens on UDP port **11010** and replies on port **11011**:
+AbletonOSC's ports plus 10. That way a stock AbletonOSC can stay enabled in
+another Control Surface slot (on 11000/11001) for other apps, and both run at
+the same time.
 
 ---
 
@@ -257,8 +258,8 @@ variables are only used as defaults when the settings row is first created.
 | Field | Default | Description |
 |---|---|---|
 | `ableton_osc_host` | `127.0.0.1` | IP address of the machine running Ableton |
-| `ableton_osc_send_port` | `11000` | Port the Live control surface listens on |
-| `ableton_osc_recv_port` | `11001` | Port StageAble listens on for OSC replies |
+| `ableton_osc_send_port` | `11010` | Port the Live control surface listens on |
+| `ableton_osc_recv_port` | `11011` | Port StageAble listens on for OSC replies |
 | `engine_poll_hz` | `20` | How often (per second) the engine polls Ableton |
 
 ### Changing settings
@@ -277,14 +278,14 @@ the database.
 | Variable | Default |
 |---|---|
 | `ABLETON_OSC_HOST` | `127.0.0.1` |
-| `ABLETON_OSC_SEND_PORT` | `11000` |
-| `ABLETON_OSC_RECV_PORT` | `11001` |
+| `ABLETON_OSC_SEND_PORT` | `11010` |
+| `ABLETON_OSC_RECV_PORT` | `11011` |
 | `ENGINE_POLL_HZ` | `20` |
 
 ### LAN setup
 
 To connect to Ableton on a different machine, set `ableton_osc_host` to that
-machine's IP (via Admin or API) and make sure UDP ports 11000/11001 are
+machine's IP (via Admin or API) and make sure UDP ports 11010/11011 are
 reachable.
 
 ### Other env vars
@@ -305,7 +306,7 @@ reachable.
 ```
 Ableton Live
     |
-    | UDP/OSC (11000 / 11001)
+    | UDP/OSC (11010 / 11011)
     |
 AbletonOSCClient            osc_client.py     Bidirectional OSC over python-osc
     |
@@ -520,7 +521,7 @@ Your Ableton set must have exactly one track named `SONGS` (case-insensitive).
 
 **Engine shows "disconnected"**
 Make sure Ableton is running with the **StageAble** control surface enabled.
-Check that UDP ports 11000/11001 are not blocked by a firewall.
+Check that UDP ports 11010/11011 are not blocked by a firewall.
 
 **Static files not loading (404)**
 In development, StageAble serves static files automatically in DEBUG mode via
